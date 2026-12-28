@@ -1,0 +1,86 @@
+{
+  "id": "distribution",
+  "status": "illustration",
+  "source": "Synthetic training example. No study participants.",
+  "size_mm": [
+    159,
+    96
+  ],
+  "roles": {
+    "Simulations": "blue",
+    "Observed": "orange"
+  },
+  "panels": [
+    {
+      "id": "A",
+      "kind": "histogram",
+      "rect": [
+        18,
+        23,
+        133,
+        65
+      ],
+      "name": "Simulations",
+      "xlim": [
+        0,
+        12
+      ],
+      "ylim": [
+        0,
+        50
+      ],
+      "xticks": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ],
+      "yticks": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
+      "xlabel": "Test statistic",
+      "ylabel": "Frequency",
+      "edges": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "counts": [
+        1,
+        4,
+        11,
+        19,
+        28,
+        40,
+        39,
+        26,
+        18,
+        10,
+        3,
+        1
+      ],
+      "total": 200,
+      "observed": 9.5,
+      "obs_name": "Observed",
+      "label_side": "right"
+    }
+  ]
+}

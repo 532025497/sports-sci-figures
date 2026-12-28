@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sports SCI Figures"
+  short_description: "体育科研蓝橙统计图、英文矢量图和 600 dpi TIFF 的绘制与核查"
+  default_prompt: "用 $sports-sci-figures 根据已审核的汇总表画英文蓝橙图，核对数值后导出 PDF、SVG 和 600 dpi TIFF。"

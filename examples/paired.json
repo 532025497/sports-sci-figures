@@ -1,0 +1,65 @@
+{
+  "id": "paired",
+  "status": "illustration",
+  "source": "Synthetic training example. No study participants.",
+  "size_mm": [
+    161,
+    103
+  ],
+  "roles": {
+    "Weekdays": "blue",
+    "Weekend": "orange"
+  },
+  "panels": [
+    {
+      "id": "A",
+      "kind": "paired",
+      "rect": [
+        34,
+        23,
+        118,
+        64
+      ],
+      "groups": [
+        "Weekdays",
+        "Weekend"
+      ],
+      "labels": [
+        "Walking",
+        "Running",
+        "Cycling",
+        "Swimming",
+        "Strength"
+      ],
+      "values": {
+        "Weekdays": [
+          32,
+          17,
+          23,
+          12,
+          19
+        ],
+        "Weekend": [
+          46,
+          28,
+          18,
+          12,
+          25
+        ]
+      },
+      "xlabel": "Activity (min/day)",
+      "xlim": [
+        0,
+        55
+      ],
+      "xticks": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50
+      ]
+    }
+  ]
+}

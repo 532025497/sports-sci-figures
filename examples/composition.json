@@ -1,0 +1,92 @@
+{
+  "id": "composition",
+  "status": "illustration",
+  "source": "Synthetic training example. No study participants.",
+  "size_mm": [
+    166,
+    95
+  ],
+  "roles": {
+    "Light": "blue",
+    "Moderate": "neutral",
+    "Vigorous": "orange"
+  },
+  "panels": [
+    {
+      "id": "A",
+      "kind": "composition",
+      "rect": [
+        29,
+        23,
+        127,
+        55
+      ],
+      "categories": [
+        "Light",
+        "Moderate",
+        "Vigorous"
+      ],
+      "group_names": [
+        "Session 1",
+        "Session 2",
+        "Session 3"
+      ],
+      "groups": [
+        {
+          "name": "Session 1",
+          "parts": {
+            "Light": {
+              "value": 51,
+              "denominator": "All recorded activity minutes for Session 1"
+            },
+            "Moderate": {
+              "value": 32,
+              "denominator": "All recorded activity minutes for Session 1"
+            },
+            "Vigorous": {
+              "value": 17,
+              "denominator": "All recorded activity minutes for Session 1"
+            }
+          }
+        },
+        {
+          "name": "Session 2",
+          "parts": {
+            "Light": {
+              "value": 39,
+              "denominator": "All recorded activity minutes for Session 2"
+            },
+            "Moderate": {
+              "value": 37,
+              "denominator": "All recorded activity minutes for Session 2"
+            },
+            "Vigorous": {
+              "value": 24,
+              "denominator": "All recorded activity minutes for Session 2"
+            }
+          }
+        },
+        {
+          "name": "Session 3",
+          "parts": {
+            "Light": {
+              "value": 28,
+              "denominator": "All recorded activity minutes for Session 3"
+            },
+            "Moderate": {
+              "value": 42,
+              "denominator": "All recorded activity minutes for Session 3"
+            },
+            "Vigorous": {
+              "value": 30,
+              "denominator": "All recorded activity minutes for Session 3"
+            }
+          }
+        }
+      ],
+      "exclusive": true,
+      "total": 100,
+      "xlabel": "Share of active time"
+    }
+  ]
+}
