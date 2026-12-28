@@ -685,7 +685,188 @@ def pairs(ax, p, roles, prefix):
     return data, [key(COLORS[roles[k]], k, linestyle="None") for k in names]
 
 
+def comparison_groups(panel, roles):
+    names = labels([s["name"] for s in panel["series"]])
+    require(
+        1 <= len(names) <= 4 and all(name in roles for name in names),
+        "use one to four named groups with explicit roles",
+    )
+    require(
+        len({roles[k] for k in names}) == len(names), "two groups use the same visual encoding"
+    )
+    return names
+
+
+def grouped_bars(ax, p, roles, prefix):
+    """Draw from a true zero. Keep the estimate and its two supplied endpoints separate."""
+    groups = comparison_groups(p, roles)
+    cats = labels(p["categories"])
+    require(
+        not p.get("xlog") and not p.get("ylog") and p["ylim"][0] == 0 and 0 in p["yticks"],
+        "grouped bars require linear axes starting at zero and a zero tick",
+    )
+    require(
+        not any(k in p for k in ("xlim", "xticks", "xticklabels", "yticklabels", "null")),
+        "bar categories and numeric tick values determine their own labels",
+    )
+    digits = p.get("digits", 1)
+    require(type(digits) is int and 0 <= digits <= 5, "bar label precision")
+    require(
+        type(p.get("percent", False)) is bool and type(p.get("hatch", True)) is bool,
+        "percent and hatch must be boolean",
+    )
+    kinds = {s.get("interval") for s in p["series"]}
+    require(len(kinds) == 1, "use the same interval definition for every group")
+    x = list(range(len(cats)))
+    axis(ax, dict(p, xlim=[-0.5, len(cats) - 0.5], xticks=x, xticklabels=cats))
+    # Hatching belongs to the role. It stays fixed if a panel reorders the groups.
+    patterns = {"blue": "", "orange": "///", "neutral": "...", "secondary": "\\\\"}
+    outlines = {
+        "blue": "#123E65",
+        "orange": "#783305",
+        "neutral": "#26333F",
+        "secondary": "#193E5B",
+    }
+    handles = []
+    data = {}
+    pitch = 0.78 / len(groups)
+    width = pitch * 0.86
+    require(
+        width * ax.bbox.width * 72 / (ax.figure.dpi * len(cats)) >= 5, "bars too narrow for print"
+    )
+    for j, s in enumerate(p["series"]):
+        name = s["name"]
+        role = roles[name]
+        st = COLORS[role]
+        vals = numbers(s["y"], "bar estimates")
+        require(len(vals) == len(cats), "one estimate per category required")
+        limits = any(k in s for k in ("lo", "hi", "interval"))
+        low = high = vals
+        if limits:
+            require(
+                all(k in s for k in ("lo", "hi", "interval")),
+                "supply both interval bounds and the interval type",
+            )
+            z = interval(x, vals, s["lo"], s["hi"], name=s["interval"])
+            low, high = z.lo, z.hi
+        restrict(low + high, p["ylim"], "bar or interval")
+        if p.get("percent"):
+            require(max(high) <= 100, "percentage exceeds 100")
+        hatch = patterns[role] if p.get("hatch", True) else ""
+        style = dict(facecolor=st.line, edgecolor=outlines[role], lw=0.6, hatch=hatch)
+        handles.append(
+            Rectangle(
+                (0, 0), 1, 1, **style, label=name + (" (" + s["interval"] + ")" if limits else "")
+            )
+        )
+        for i, v in enumerate(vals):
+            tag = f"{prefix}b{j}_{i}"
+            mid = i + (j - (len(groups) - 1) / 2) * pitch
+            left, right = mid - width / 2, mid + width / 2
+            ax.add_patch(Rectangle((left, 0), width, v, gid=tag, zorder=2, **style))
+            data[tag] = dict(
+                points=[[left, 0], [right, 0], [right, v], [left, v]],
+                color=st.line,
+                fill=True,
+                hatched=bool(hatch),
+            )
+            if limits:
+                cap = width * 0.19
+                # A white underlay separates the in-bar section from the fill.
+                for suffix, xs, ys in [
+                    ("stem", [mid, mid], [low[i], high[i]]),
+                    ("lo", [mid - cap, mid + cap], [low[i]] * 2),
+                    ("hi", [mid - cap, mid + cap], [high[i]] * 2),
+                ]:
+                    cid = tag + "_" + suffix
+                    ax.plot(xs, ys, color="white", lw=1.65, zorder=3, solid_capstyle="butt")
+                    ax.plot(xs, ys, color=INK, lw=0.8, zorder=4, gid=cid, solid_capstyle="butt")
+                    data[cid] = dict(points=list(zip(xs, ys)), color=INK)
+            if p.get("direct", True):
+                text = f"{v:.{digits}f}"
+                require(
+                    v == 0 or float(text) != 0, "a nonzero bar rounds to zero, increase digits"
+                )
+                ax.annotate(
+                    text,
+                    (mid, high[i]),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    color=INK,
+                    fontsize=8.2,
+                    gid=tag + "_label",
+                )
+                data[tag]["text"] = text
+    return data, handles
+
+
+def aggregate_scatter(ax, p, roles, prefix):
+    """One supplied aggregate per marker, without jitter, fitting or interpolation."""
+    require(
+        p.get("aggregate_only") is True and label(p.get("unit")),
+        "confirm the aggregate unit for scatter",
+    )
+    comparison_groups(p, roles)
+    axis(ax, p)
+    alpha, diameter = numbers([p.get("alpha", 0.72), p.get("marker_pt", 5)], "point style")
+    require(0.25 <= alpha <= 1 and 2 <= diameter <= 10, "check opacity and marker size")
+    handles = []
+    data = {}
+    positions = set()
+    count = 0
+    for j, s in enumerate(p["series"]):
+        require(
+            not any(
+                k in obj
+                for k in ("lo", "hi", "interval", "fit", "weights", "jitter")
+                for obj in (s, p)
+            ),
+            "scatter accepts unweighted points only",
+        )
+        st = COLORS[roles[s["name"]]]
+        x = numbers(s["x"], "aggregate x")
+        y = numbers(s["y"], "aggregate y")
+        require(len(x) == len(y), "one y per aggregate x required")
+        restrict(x, p["xlim"], "aggregate x")
+        restrict(y, p["ylim"], "aggregate y")
+        tag = f"{prefix}points{j}"
+        positions.update(zip(x, y))
+        count += len(x)
+        # Constant size within each role. A hollow ring can surround the filled square
+        # at the same position. Never displace observations to reveal ties.
+        marker_size = diameter * (1.32 if st.hollow else 0.68)
+        ax.plot(
+            x,
+            y,
+            ls="none",
+            marker=st.marker,
+            ms=marker_size,
+            markeredgewidth=0.95 if st.hollow else 0.5,
+            mec=st.line,
+            mfc="none" if st.hollow else st.line,
+            alpha=alpha,
+            clip_on=False,
+            color=st.line,
+            gid=tag,
+            zorder=3 if st.hollow else 2.8,
+        )
+        handle = key(st, s["name"], linestyle="None")
+        handle.set_markersize(marker_size)
+        handle.set_alpha(alpha)
+        handles.append(handle)
+        data[tag] = dict(points=list(zip(x, y)), color=st.line, only_markers=True)
+    ax.figure._aggregate_counts = getattr(ax.figure, "_aggregate_counts", {})
+    ax.figure._aggregate_counts[p["id"]] = dict(
+        unit=p["unit"], points=count, unique_xy=len(positions), coincident=count - len(positions)
+    )
+    return data, handles
+
+
 PLOTS = {
+    "grouped_bar": grouped_bars,
+    "scatter": aggregate_scatter,
     "curve": profiles,
     "survival": profiles,
     "centile": fan,

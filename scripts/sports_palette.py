@@ -123,6 +123,7 @@ def journal(font="DejaVu Sans", size=9):
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.linewidth": 0.7,
+            "hatch.linewidth": 0.48,
             "xtick.labelsize": size - 0.65,
             "ytick.labelsize": size - 0.65,
             "legend.frameon": False,

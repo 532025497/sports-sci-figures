@@ -1,0 +1,170 @@
+{
+  "id": "targets",
+  "source": "Synthetic public survey example. All estimates and intervals are illustrative.",
+  "status": "illustration",
+  "roles": {
+    "Women": "blue",
+    "Men": "orange"
+  },
+  "size_mm": [
+    180,
+    99
+  ],
+  "legend": {
+    "rect": [
+      8,
+      85,
+      164,
+      12
+    ]
+  },
+  "panel_grid": {
+    "rect": [
+      17,
+      22,
+      158,
+      51
+    ],
+    "columns": 2,
+    "gap_mm": [
+      23,
+      0
+    ]
+  },
+  "panels": [
+    {
+      "id": "A",
+      "title": "Aerobic target",
+      "kind": "grouped_bar",
+      "share_y": "rate",
+      "categories": [
+        "18\u201334",
+        "35\u201354",
+        "55+"
+      ],
+      "xlabel": "Age (years)",
+      "ylabel": "Prevalence (%)",
+      "ylim": [
+        0,
+        80
+      ],
+      "yticks": [
+        0,
+        20,
+        40,
+        60,
+        80
+      ],
+      "percent": true,
+      "hatch": true,
+      "digits": 1,
+      "series": [
+        {
+          "name": "Women",
+          "y": [
+            54.3,
+            45.6,
+            36.8
+          ],
+          "lo": [
+            50.1,
+            42.5,
+            32.4
+          ],
+          "hi": [
+            58.8,
+            49.1,
+            41.5
+          ],
+          "interval": "95% CI"
+        },
+        {
+          "name": "Men",
+          "y": [
+            66.7,
+            54.4,
+            43.2
+          ],
+          "lo": [
+            61.9,
+            51.1,
+            38.9
+          ],
+          "hi": [
+            70.3,
+            57.9,
+            47.6
+          ],
+          "interval": "95% CI"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Strength target",
+      "kind": "grouped_bar",
+      "share_y": "rate",
+      "categories": [
+        "18\u201334",
+        "35\u201354",
+        "55+"
+      ],
+      "xlabel": "Age (years)",
+      "ylabel": "Prevalence (%)",
+      "ylim": [
+        0,
+        80
+      ],
+      "yticks": [
+        0,
+        20,
+        40,
+        60,
+        80
+      ],
+      "percent": true,
+      "hatch": true,
+      "digits": 1,
+      "series": [
+        {
+          "name": "Women",
+          "y": [
+            34.7,
+            28.1,
+            21.5
+          ],
+          "lo": [
+            30.6,
+            24.6,
+            18.2
+          ],
+          "hi": [
+            39.7,
+            31.3,
+            25.6
+          ],
+          "interval": "95% CI"
+        },
+        {
+          "name": "Men",
+          "y": [
+            47.2,
+            35.6,
+            25.3
+          ],
+          "lo": [
+            41.7,
+            31.2,
+            21.5
+          ],
+          "hi": [
+            52.5,
+            39.8,
+            29.4
+          ],
+          "interval": "95% CI"
+        }
+      ]
+    }
+  ]
+}

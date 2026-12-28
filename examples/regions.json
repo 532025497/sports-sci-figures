@@ -1,0 +1,154 @@
+{
+  "id": "regions",
+  "source": "Synthetic public survey example. All estimates and intervals are illustrative.",
+  "status": "illustration",
+  "roles": {
+    "Women": "blue",
+    "Men": "orange"
+  },
+  "size_mm": [
+    163,
+    97
+  ],
+  "legend": {
+    "rect": [
+      126,
+      32,
+      36,
+      37
+    ],
+    "columns": 1
+  },
+  "credit": "One point per region and group.",
+  "panels": [
+    {
+      "id": "A",
+      "kind": "scatter",
+      "aggregate_only": true,
+      "unit": "Region",
+      "rect": [
+        18,
+        23,
+        105,
+        66
+      ],
+      "alpha": 0.72,
+      "marker_pt": 6,
+      "xlim": [
+        0,
+        60
+      ],
+      "xticks": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60
+      ],
+      "xlabel": "Cycle routes (km per 100 km\u00b2)",
+      "ylim": [
+        10,
+        60
+      ],
+      "yticks": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60
+      ],
+      "ylabel": "Active travel (%)",
+      "series": [
+        {
+          "name": "Women",
+          "x": [
+            6,
+            10,
+            13,
+            15,
+            16,
+            19,
+            21,
+            24,
+            28,
+            30,
+            33,
+            34,
+            38,
+            41,
+            43,
+            48,
+            51,
+            55
+          ],
+          "y": [
+            19,
+            16,
+            26,
+            24,
+            18,
+            29,
+            23,
+            33,
+            36,
+            26,
+            32,
+            40,
+            28,
+            42,
+            37,
+            45,
+            41,
+            48
+          ]
+        },
+        {
+          "name": "Men",
+          "x": [
+            6,
+            10,
+            13,
+            15,
+            16,
+            19,
+            21,
+            24,
+            28,
+            30,
+            33,
+            34,
+            38,
+            41,
+            43,
+            48,
+            51,
+            55
+          ],
+          "y": [
+            21,
+            26,
+            20,
+            24,
+            30,
+            35,
+            28,
+            23,
+            39,
+            35,
+            29,
+            47,
+            39,
+            44,
+            52,
+            42,
+            50,
+            53
+          ]
+        }
+      ]
+    }
+  ]
+}

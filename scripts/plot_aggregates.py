@@ -40,7 +40,34 @@ def unique(pairs):
     return d
 
 
+def arranged(spec):
+    """Resolve equal-size plots on a physical grid without mutating the source."""
+    if "panel_grid" not in spec:
+        return spec
+    opt = spec["panel_grid"]
+    columns = opt["columns"]
+    panels = spec["panels"]
+    require(type(columns) is int and 1 <= columns <= len(panels), "invalid panel grid columns")
+    rows = (len(panels) + columns - 1) // columns
+    x, y, w, h = numbers(opt["rect"], "grid rectangle")
+    dx, dy = numbers(opt["gap_mm"], "grid gaps")
+    width = (w - (columns - 1) * dx) / columns
+    height = (h - (rows - 1) * dy) / rows
+    require(min(dx, dy) >= 0 and min(width, height) > 0, "invalid panel grid spacing")
+    result = []
+    for i, p in enumerate(panels):
+        require("rect" not in p, "choose either panel_grid or explicit panel rectangles")
+        r, c = divmod(i, columns)
+        result.append(
+            dict(
+                p, rect=[x + c * (width + dx), y + (rows - r - 1) * (height + dy), width, height]
+            )
+        )
+    return {k: v for k, v in spec.items() if k != "panel_grid"} | {"panels": result}
+
+
 def validate(spec):
+    spec = arranged(spec)
     require(
         re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,84}", spec["id"]) is not None,
         "portable figure identifier",
@@ -68,6 +95,14 @@ def validate(spec):
     require(1 <= len(panels) <= 36, "expected 1-36 panels")
     grid([p["id"] for p in panels], [p["id"] for p in panels], "panel names")
     spans = []
+    scales = {}
+    key_styles = {}
+    opt = spec.get("legend", {})
+    if "rect" in opt:
+        require(not {"x", "y"}.intersection(opt), "use either legend.rect or legend x/y")
+        x, y, m, n = numbers(opt["rect"], "legend rectangle")
+        require(0 <= x < x + m <= w and 0 <= y < y + n <= h, "legend outside page")
+        spans.append((x, y, x + m, y + n))
     keys = {}
     for p in panels:
         label(p["id"])
@@ -77,11 +112,56 @@ def validate(spec):
         for a, b, c, d in spans:
             require(x + m <= a or x >= c or y + n <= b or y >= d, "overlapping panel bodies")
         spans.append((x, y, x + m, y + n))
+        if p["kind"] in ("grouped_bar", "scatter"):
+            for group in p["series"]:
+                style = (
+                    (p["kind"], group.get("interval"), p.get("hatch", True))
+                    if p["kind"] == "grouped_bar"
+                    else (p["kind"], p.get("alpha", 0.72), p.get("marker_pt", 5))
+                )
+                k = (p["kind"], group["name"])
+                require(
+                    key_styles.setdefault(k, style) == style,
+                    "same group has inconsistent interval or styling",
+                )
+        if "share_y" in p:
+            key = label(p["share_y"])
+            require(
+                p["kind"]
+                in ("curve", "centile", "survival", "scatter", "grouped_bar", "histogram"),
+                "unsupported shared y axis",
+            )
+            scale = (
+                p["ylim"],
+                p["yticks"],
+                p["ylabel"],
+                p.get("ylog", False),
+                p.get("yticklabels"),
+                p.get("null"),
+                n,
+            )
+            require(
+                scales.setdefault(key, scale) == scale,
+                "shared y axes differ in range, ticks, units, reference or height",
+            )
+            if p["kind"] == "grouped_bar":
+                cols = (
+                    p["categories"],
+                    [s["name"] for s in p["series"]],
+                    p.get("hatch", True),
+                    p.get("percent", False),
+                )
+                require(
+                    scales.setdefault(("bar", key), cols) == cols,
+                    "shared bar ordering or styles differ",
+                )
         if p["kind"] == "matrix":
             require("key" in p or "shared_key" in p, "identify the colour scale or shared key")
             k = p.get("shared_key", p.get("keyname"))
             value = [p["scale"], p["range"]]
             require(keys.setdefault(k, value) == value, "inconsistent colour scale")
+        if p["kind"] in ("scatter", "grouped_bar") and not p.get("legend", True):
+            require(label(p.get("encoding_note")), "identify the groups before hiding the key")
         if p["kind"] in ("curve", "survival") and not p.get("legend", True):
             require(
                 p.get("encoding_note") or spec.get("legend"),
@@ -117,12 +197,14 @@ def validate(spec):
 
 
 def layout(spec):
+    spec = arranged(spec)
     w, h = validate(spec)
     fig = Figure(figsize=(w / 25.4, h / 25.4), dpi=160)
     FigureCanvasAgg(fig)
     roles = spec["roles"]
     checks = {}
     legend = {}
+    legend_types = {}
     for i, p in enumerate(spec["panels"]):
         x, y, m, n = p["rect"]
         ax = fig.add_axes((x / w, y / h, m / w, n / h), label=p["id"])
@@ -138,14 +220,31 @@ def layout(spec):
             ax.set_title(tid, loc="left", pad=p.get("pad", 8), fontweight="bold", fontsize=10)
         if p.get("legend", True) and handles:
             for item in handles:
-                legend.setdefault(item.get_label(), item)
+                name = item.get_label()
+                channel = "line" if p["kind"] in ("curve", "survival") else p["kind"]
+                require(
+                    legend_types.setdefault(name, channel) == channel,
+                    "one legend entry cannot describe different marks",
+                )
+                legend.setdefault(name, item)
+    opt = spec.get("legend", {})
+    reserved = opt.get("rect")
+    guide = None
+    if reserved:
+        require(legend, "reserved legend has no entries")
     if legend:
-        opt = spec.get("legend", {})
-        fig.legend(
+        cols = opt.get("columns", len(legend))
+        require(type(cols) is int and cols > 0, "invalid number of legend columns")
+        if reserved:
+            left, bottom, width, height = reserved
+            anchor = ((left + width / 2) / w, (bottom + height / 2) / h)
+        else:
+            anchor = (opt.get("x", 0.5), opt.get("y", 0.994))
+        guide = fig.legend(
             handles=list(legend.values()),
-            loc="upper center",
-            bbox_to_anchor=(opt.get("x", 0.5), opt.get("y", 0.994)),
-            ncols=opt.get("columns", len(legend)),
+            loc="center" if reserved else "upper center",
+            bbox_to_anchor=anchor,
+            ncols=cols,
             borderaxespad=0,
             handlelength=2.05,
             columnspacing=1.85,
@@ -176,6 +275,29 @@ def layout(spec):
     # and external editor edits need fresh checking after conversion.
     r = fig.canvas.get_renderer()
     boxes = []
+    key_box = None
+    if guide is not None:
+        key_box = guide.get_window_extent(r)
+        if reserved:
+            mm = 25.4 / fig.dpi
+            require(
+                key_box.width * mm <= width and key_box.height * mm <= height,
+                "legend does not fit reserved rectangle",
+            )
+        require(
+            fig.bbox.contains(*key_box.min) and fig.bbox.contains(*key_box.max),
+            "legend outside page",
+        )
+        require(
+            not any(key_box.overlaps(ax.bbox) for ax in fig.axes),
+            "legend overlaps data, reserve space outside the axes",
+        )
+    fig._layout_report = dict(
+        panels_mm={p["id"]: p["rect"] for p in spec["panels"]},
+        legend_mm=None
+        if key_box is None
+        else [round(float(v) * 25.4 / fig.dpi, 3) for v in key_box.bounds],
+    )
     for txt in fig.findobj(Text):
         if not txt.get_visible() or not txt.get_text().strip():
             continue
@@ -183,6 +305,10 @@ def layout(spec):
         if txt.axes and txt.axes.axison is False:
             continue
         bb = txt.get_window_extent(r)
+        if key_box is not None and txt not in guide.get_texts():
+            require(not key_box.overlaps(bb), "legend overlaps text " + s)
+        if txt.get_gid() and re.fullmatch(r"g\d+_b\d+_\d+_label", txt.get_gid()):
+            require(bb.y1 <= txt.axes.bbox.y1, "bar labels need more headroom above intervals")
         if not bb.width or not bb.height:
             continue
         if (
@@ -230,8 +356,20 @@ def read_svg(path, checks, risk_text=None):
     for tag, c in checks.items():
         require(tag in index, "missing data group " + tag)
         obj = index[tag]
+        paint = ET.tostring(obj, encoding="unicode").lower()
+        if c.get("hatched") is False:
+            require(not re.search(r"fill:\s*url", paint), "unexpected bar pattern " + tag)
+        if c.get("hatched"):
+            pattern = re.search(r"fill:\s*url\(#([^)]+)\)", paint)
+            require(pattern and pattern[1] in index, "missing bar hatch " + tag)
+            patch = index[pattern[1]]
+            require(
+                patch.tag.endswith("}pattern") and patch.findall(".//{*}path"),
+                "invalid bar hatch " + tag,
+            )
+            paint = ET.tostring(patch, encoding="unicode").lower()
         require(
-            c["color"].lower() in ET.tostring(obj, encoding="unicode").lower(),
+            c["color"].lower() in paint,
             "changed colour " + tag,
         )
         raw = np.array(c["points"])
@@ -302,6 +440,14 @@ def render(spec, output, work):
     k = spec["id"]
     work.mkdir(parents=True, exist_ok=True)
     report_path = work / (k + ".json")
+    gray_path = work / (k + ".gray.png")
+    if gray_path.exists():
+        require(
+            report_path.exists()
+            and json.loads(report_path.read_text(encoding="utf-8")).get("gray_sha256")
+            == digest(gray_path),
+            "existing gray proof changed, use a fresh work directory",
+        )
     if report_path.exists():
         previous = json.loads(report_path.read_text(encoding="utf-8"))
         require(
@@ -320,6 +466,8 @@ def render(spec, output, work):
             fig.savefig(a, metadata={"Creator": "sports-sci", "CreationDate": None})
             fig.savefig(b, metadata={"Creator": "sports-sci", "Date": None})
             risk = getattr(fig, "_risk_text", {})
+            layout_report = fig._layout_report
+            scatter_report = getattr(fig, "_aggregate_counts", {})
             fig.clear()
         mapped = read_svg(b, checks, risk)
         mapped["risk_labels"] = len(risk)
@@ -329,7 +477,10 @@ def render(spec, output, work):
         with pdf.PdfDocument(a) as doc:
             page = doc[0]
             bitmap = page.render(scale=1430 / page.get_width(), draw_annots=False)
-            bitmap.to_pil().convert("RGB").save(preview)
+            color = bitmap.to_pil().convert("RGB")
+            color.save(preview)
+            gray = td / gray_path.name
+            color.convert("L").save(gray)
             bitmap.close()
         files = [a, b, t, preview]
         for sub, q in zip(("PDF", "SVG", "TIFF", "preview"), files):
@@ -351,6 +502,10 @@ def render(spec, output, work):
 
         summary = dict(
             label_count=count,
+            gray_sha256=digest(gray),
+            gray_proof=gray.name,
+            layout=layout_report,
+            scatter=scatter_report,
             pdf=report,
             svg=mapped,
             tiff=tif,
@@ -365,6 +520,7 @@ def render(spec, output, work):
             os.replace(q, dest)
         tmp = td / (k + ".json")
         tmp.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(gray, gray_path)
         os.replace(tmp, work / tmp.name)
     return summary
 

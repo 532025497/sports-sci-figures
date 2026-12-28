@@ -13,7 +13,7 @@
 | `status` | 见下方来源表，按真实情况填写 |
 | `size_mm` | 版面宽、高，单位 mm。控制印刷字号和 TIFF 像素 |
 | `roles` | 组名到 `blue`、`orange`、`neutral` 或 `secondary` 的映射，按含义指定，全图保持不变 |
-| `panels` | 面板列表。每项含唯一 `id`、`kind` 和 `rect`。矩形格式为左、下、宽、高，从纸面左下角起算，单位 mm。只量坐标区域，给图例、轴名和脚注单独留白 |
+| `panels` | 面板列表。每项含唯一 `id` 和 `kind`。手工排版时另填 `rect`，使用 `panel_grid` 时省略。矩形格式为左、下、宽、高，从纸面左下角起算，单位 mm。只量坐标区域，给图例、轴名和脚注单独留白 |
 | `font`、`font_size`、`min_pt` | 可选。默认 DejaVu Sans、9 pt、最小 7.4 pt。根据目标期刊修改。导出前检查字体是否可用 |
 | `legend`、`notes` | 图例的 `x`、`y` 为相对整页的位置，`columns` 为列数。注释数组的每项用 `at` 给出毫米坐标，用 `text` 给出英文内容 |
 
@@ -26,12 +26,30 @@
 
 前三类自动加图内说明，`credit` 可加英文短句。不要通过更改状态隐藏来源。不同来源、独立样本和不同模型分别存放。
 
-## 七种面板
+## 版面与印刷
+
+[分组柱示例](../examples/targets.json) 以 180 × 99 mm 为画布，位置和间距均为毫米。以下内容放在顶层。
+
+~~~json
+{
+  "panel_grid": {"columns": 2, "rect": [17, 22, 158, 51], "gap_mm": [23, 0]},
+  "legend": {"rect": [8, 85, 164, 12], "columns": 2}
+}
+~~~
+
+- `panel_grid.rect` 是所有坐标区域的外框。`gap_mm` 依次是列间距、行间距。按输入顺序从左上向右排，排满换行。上例每个坐标区宽 (158 − 23) / 2 = 67.5 mm。空白要能放下刻度、轴名和标题。单独指定每幅图的位置时删除 `panel_grid`。
+- `legend.rect` 在数据区外预留空间。不能与旧写法 `legend.x` 或 `legend.y` 混用。图例太宽时调整 `columns` 或留白。每次绘图都会检查图例的实际位置，旧配置中压住坐标区的图例也会被拒绝。报告的 `layout` 记录面板和实际图例外框。
+- 每个需共用纵轴尺度的面板填写相同的 `share_y` 字符串，例如 `"rate"`。程序核对范围、刻度、单位标签、参考线、线性或对数尺度以及物理高度。分组柱还核对组序、类别序和纹理设置。它不会自动改动数据或量程。
+- 查看检查目录中的 `<id>.gray.png`。这是从最终 PDF 渲染出的灰度预览，保留彩色原稿。若在编辑器里修改过 PDF，校样也要重新核对。自动导出不会覆盖手工改过的校样。
+
+## 九种面板
 
 数值轴使用 `xlim`、`ylim`、`xticks`、`yticks`、`xlabel` 和 `ylabel`。对数轴设 `xlog` 或 `ylog`，上下限都必须为正。比值的无效线 `null` 通常为 1，差值为 0。不要通过换刻度文字改变单位。
 
 | 组件 | 最少需要什么 | 特别核对 |
 |---|---|---|
+| [grouped_bar](../examples/targets.json) | `categories`、`xlabel`、`ylabel`、`ylim`、`yticks`，每个 `series` 提供 `name` 和 `y`。有区间时全部给出 `lo`、`hi` 和 `interval` | 线性纵轴必须从 0 开始并标 0。`percent: true` 时按 0–100 检查。保留柱顶留白，`digits` 控制直标精度。`direct` 和 `hatch` 默认开启，数字代表估计值 |
+| [scatter](../examples/regions.json) | 填写数值轴、`aggregate_only: true`、汇总单位 `unit` 及每组 `name`、`x`、`y` | `alpha` 范围 0.25–1，`marker_pt` 基准尺寸 2–10。只接受汇总点，不计算拟合、点权重或随机位移。检查记录中 `coincident` 等于总点数减去唯一坐标数 |
 | [curve](../examples/activity.json) | `series` 内每组有 `name`、递增的 `x` 和对应的 `y`。画带时给 `lo`、`hi`、`interval` | `95% CI`、`SE`、`IQR` 代表不同含义。上下限逐点提供。`reference` 只用于区间也固定在无效值的点 |
 | [matrix](../examples/activity.json) | `rows`、`columns`、`values`、`digits`、`scale`、`range`、`key` 和 `keyname` | 缺测填 `null`，显示 NA。`ratio` 两端乘积为 1，`difference` 两端关于 0 对称。单向量可用 `blue` 或 `orange` |
 | [centile](../examples/centiles.json) | `x`、五个升序的 `levels` 和对应的五行 `values` | 以中位数为中心，内外两对百分位互补。每列不能交叉 |

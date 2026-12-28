@@ -17,6 +17,7 @@ FILES = [
     "docs/English.md",
     "docs/gallery.md",
     "docs/inputs.md",
+    "docs/design.md",
 ]
 SCRIPTS = [
     "check_artwork",
@@ -28,7 +29,16 @@ SCRIPTS = [
     "sports_palette",
     "sports_panels",
 ]
-EXAMPLES = ["activity", "centiles", "composition", "distribution", "paired", "survival"]
+EXAMPLES = [
+    "activity",
+    "centiles",
+    "composition",
+    "distribution",
+    "paired",
+    "survival",
+    "targets",
+    "regions",
+]
 
 
 def install(parent):

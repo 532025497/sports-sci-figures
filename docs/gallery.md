@@ -1,8 +1,20 @@
-# 六个模拟示例，七类统计图
+# 八个模拟示例，九类统计图
 
 [返回首页](../README.md) · [数据格式](inputs.md) · [English](English.md)
 
 每张图下面的文件都是对应输入。在首页命令里替换 JSON 文件名即可重画。所有数值仅为演示。
+
+## 分组柱和不对称区间 · Grouped bars
+
+![Two panels with matching percentage axes and different fill patterns](figures/targets.svg)
+
+[targets.json](../examples/targets.json) 用固定的组别次序比较两项运动指标。蓝色实心、橙色斜纹，区间横线和数值分开。两组共用图例，纵轴从零开始。
+
+## 地区汇总散点 · Aggregate scatter
+
+![Blue rings and orange squares with a separate legend](figures/regions.svg)
+
+[regions.json](../examples/regions.json) 每个点代表一组地区汇总值。坐标 (15, 24) 上的空心圆和实心方块在同一个位置，不给数据加随机偏移。[查看核对方法](design.md)。
 
 ## 联合暴露与区间曲线 · Heatmap and curves
 

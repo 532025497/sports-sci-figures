@@ -2,7 +2,7 @@
 
 [中文首页](../README.md) · [Gallery](gallery.md) · [MIT](../LICENSE)
 
-Turn verified summary statistics into editable English figures. Seven panel types cover exposure curves with explicit bounds, heatmaps, centile bands, closed-cohort survival plots with numbers at risk, 100% stacks, paired dot plots and equal-width histograms.
+Turn verified summary statistics into editable English figures. Nine panel types cover grouped bars with optional intervals, aggregate scatter plots, exposure curves with explicit bounds, heatmaps, centile bands, closed-cohort survival plots with numbers at risk, 100% stacks, paired dot plots and equal-width histograms.
 
 ![A synthetic exercise exposure heatmap and two matching curves with confidence bands](figures/activity.svg)
 
@@ -19,6 +19,17 @@ python -m unittest discover -s tests -v
 ~~~
 
 Open `build/figures/preview/activity.png`. The other folders contain a vector PDF, live-text SVG and lossless RGB TIFF at 600 dpi. The separate verification report is `build/checks/activity.json`. Keep the two directories separate on the same volume. An edited file or different source status prevents replacement. Use new directories to keep edits.
+
+## Comparing groups in print
+
+[Grouped bars](../examples/targets.json) use a zero origin, category order checks, explicit lower and upper bounds, and hatching. [Aggregate scatter](../examples/regions.json) keeps the original coordinates. The report counts coincident values, including the two groups at (15, 24). The examples are synthetic.
+
+Use `panel_grid` to specify the enclosing rectangle and horizontal and vertical gaps in millimetres. Number panels from the top left across rows. Assign a common `share_y` identifier only when panels should have the same scale and height. Set `legend.rect` to reserve an area outside the axes. Inspect the PDF-derived `<id>.gray.png` in the checks directory. See the [design comparison](design.md) for the rationale.
+
+~~~bash
+python scripts/plot_aggregates.py examples/targets.json --output build/figures --work build/checks
+python scripts/plot_aggregates.py examples/regions.json --output build/figures --work build/checks
+~~~
 
 ## Use with an agent
 

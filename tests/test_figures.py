@@ -1,5 +1,7 @@
 """Integration and rejection tests. Only repository fixtures are used."""
 
+# ruff: noqa: E402
+# Import the flat skill scripts directly, as the command-line entry point does.
 import json
 import sys
 import unittest
@@ -11,7 +13,15 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from ink_guard import score
-from plot_aggregates import digest, layout, load_spec, render, validate
+from plot_aggregates import (
+    arranged,
+    digest,
+    layout,
+    load_spec,
+    read_svg,
+    render,
+    validate,
+)
 from series_checks import centiles, composition, interval, paint_order, survival
 from sports_palette import audit, journal
 from sports_panels import PLOTS, tile_color
@@ -84,6 +94,158 @@ class Graphics(unittest.TestCase):
             path.write_text(bad)
             with self.assertRaises(ValueError):
                 load_spec(path)
+
+    def test_shared_grid_does_not_mutate_inputs(self):
+        spec = example("targets")
+        copy = json.dumps(spec)
+        first, second = arranged(spec)["panels"]
+        self.assertEqual(first["rect"], [17, 22, 67.5, 51])
+        self.assertEqual(second["rect"], [107.5, 22, 67.5, 51])
+        self.assertEqual(json.dumps(spec), copy)
+        for field, value in [("columns", 0), ("gap_mm", [-1, 1]), ("gap_mm", [170, 10])]:
+            bad = example("targets")
+            bad["panel_grid"][field] = value
+            with self.assertRaises(ValueError):
+                validate(bad)
+        spec["panels"][0]["rect"] = [18, 25, 40, 35]
+        with self.assertRaises(ValueError):
+            validate(spec)
+
+    def test_common_scale_and_order(self):
+        for field, value in [
+            ("ylim", [0, 90]),
+            ("yticks", [0, 40, 80]),
+            ("ylabel", "Cases"),
+            ("categories", ["55+", "35–54", "18–34"]),
+            ("hatch", False),
+        ]:
+            spec = example("targets")
+            spec["panels"][1][field] = value
+            with self.assertRaises(ValueError):
+                validate(spec)
+        spec = example("targets")
+        spec["panels"][1]["series"].reverse()
+        with self.assertRaisesRegex(ValueError, "ordering"):
+            validate(spec)
+
+    def test_bar_semantics(self):
+        for changes in [
+            dict(ylim=[20, 80]),
+            dict(ylog=True),
+            dict(yticks=[20, 40, 60, 80]),
+            dict(yticklabels=["1", "2"]),
+            dict(percent="yes"),
+            dict(digits=-2),
+        ]:
+            spec = example("targets")
+            for panel in spec["panels"]:
+                panel.update(changes)
+            with journal(), self.assertRaises(ValueError):
+                layout(spec)
+        for field, value in [
+            ("lo", [44.1]),
+            ("hi", [56, 46, 81]),
+            ("y", [61, 32, 10]),
+            ("interval", "SE"),
+        ]:
+            spec = example("targets")
+            spec["panels"][0]["series"][0][field] = value
+            with journal(), self.assertRaises(ValueError):
+                layout(spec)
+        spec = example("targets")
+        spec["panels"][0]["series"][0].pop("hi")
+        with journal(), self.assertRaisesRegex(ValueError, "both interval"):
+            layout(spec)
+        spec = example("targets")
+        spec["panels"][0]["series"][0]["hi"][0] = 79
+        with journal(), self.assertRaisesRegex(ValueError, "headroom"):
+            layout(spec)
+
+    def test_bar_zero_and_no_intervals(self):
+        a = example("targets")
+        for p in a["panels"]:
+            p.update(hatch=False, direct=False)
+            for s in p["series"]:
+                for k in ("lo", "hi", "interval"):
+                    s.pop(k)
+                s["y"][0] = 0
+        report = render(a, self.out, self.work)
+        self.assertEqual(report["svg"]["data_groups"], 12)
+
+    def test_bar_readback_includes_hatching_endpoints_and_values(self):
+        spec = example("targets")
+        with journal():
+            fig, checks, _ = layout(spec)
+            path = self.out.with_suffix(".svg")
+            fig.savefig(path)
+            fig.clear()
+        original = path.read_text(encoding="utf-8")
+        self.assertEqual(read_svg(path, checks)["vertices"], 120)
+        self.assertEqual(len(checks), 48)
+        for tag in ["g1_b0_0_label", "g2_b1_1_hi", "g1_b0_2_stem", "g2_b1_0_lo"]:
+            path.write_text(
+                original.replace('id="' + tag + '"', 'id="removed"'), encoding="utf-8"
+            )
+            with self.assertRaises(ValueError):
+                read_svg(path, checks)
+        path.write_text(
+            original.replace("<pattern ", "<pattern_unused ").replace(
+                "</pattern>", "</pattern_unused>"
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "hatch"):
+            read_svg(path, checks)
+
+    def test_reserve_the_legend(self):
+        for options in [
+            dict(rect=[18, 40, 40, 16]),
+            dict(rect=[127, 37, 9, 5]),
+            dict(rect=[165, 33, 35, 15]),
+            dict(columns=0),
+            dict(x=0.5, y=0.6),
+            dict(rect=[126, 32, 36, 37], x=1),
+        ]:
+            spec = example("regions")
+            spec["legend"] = options
+            with journal(), self.assertRaises(ValueError):
+                layout(spec)
+
+    def test_scatter_counts_and_positions(self):
+        spec = example("regions")
+        report = render(spec, self.out, self.work)
+        self.assertEqual(
+            report["scatter"]["A"], dict(points=36, unique_xy=35, coincident=1, unit="Region")
+        )
+        self.assertEqual(report["svg"]["vertices"], 36)
+        with journal():
+            fig, checks, _ = layout(spec)
+            self.assertEqual(checks["g1_points0"]["points"][3], checks["g1_points1"]["points"][3])
+            fig.clear()
+        for field, value in [
+            ("aggregate_only", False),
+            ("unit", ""),
+            ("jitter", 0.2),
+            ("alpha", 0),
+            ("fit", True),
+        ]:
+            spec = example("regions")
+            spec["panels"][0][field] = value
+            with journal(), self.assertRaises(ValueError):
+                layout(spec)
+
+    def test_declared_gray_proof(self):
+        a = example("regions")
+        report = render(a, self.out, self.work)
+        g = self.work / report["gray_proof"]
+        self.assertEqual(digest(g), report["gray_sha256"])
+        with Image.open(g) as gray, Image.open(self.out / "preview/regions.png") as color:
+            self.assertEqual(gray.mode, "L")
+            self.assertEqual(gray.tobytes(), color.convert("L").tobytes())
+        g.write_bytes(b"user edits")
+        with self.assertRaisesRegex(ValueError, "gray proof changed"):
+            render(a, self.out, self.work)
+        self.assertEqual(g.read_bytes(), b"user edits")
 
     def test_unsafe_identifiers_and_directories(self):
         for name in ("../test", "NUL", "bad id", ""):
