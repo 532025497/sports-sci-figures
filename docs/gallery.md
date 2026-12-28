@@ -8,7 +8,7 @@
 
 ![Two panels with matching percentage axes and different fill patterns](figures/targets.svg)
 
-[targets.json](../examples/targets.json) 用固定的组别次序比较两项运动指标。蓝色实心、橙色斜纹，区间横线和数值分开。两组共用图例，纵轴从零开始。
+[targets.json](../examples/targets.json) 用固定的组别次序比较两项运动指标。蓝橙两组随年龄段逐级加深，柱顶颜色较浅，便于辨认区间端点。两组共用图例，纵轴从零开始。
 
 ## 地区汇总散点 · Aggregate scatter
 

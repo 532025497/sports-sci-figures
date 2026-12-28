@@ -22,7 +22,7 @@ Open `build/figures/preview/activity.png`. The other folders contain a vector PD
 
 ## Comparing groups in print
 
-[Grouped bars](../examples/targets.json) use a zero origin, category order checks, explicit lower and upper bounds, and hatching. [Aggregate scatter](../examples/regions.json) keeps the original coordinates. The report counts coincident values, including the two groups at (15, 24). The examples are synthetic.
+[Grouped bars](../examples/targets.json) use a zero origin, category order checks, explicit lower and upper bounds, and soft vertical gradients. Set `bar_fill` to `ordered` for progressive shades across age groups or `steps` for flat swatches in the same sequence. For unordered categories use the default `gradient`. The `solid` and `hatched` modes preserve the original print options. Legacy `hatch` and `bar_fill` are mutually exclusive. [Aggregate scatter](../examples/regions.json) keeps the original coordinates. The report counts coincident values, including the two groups at (15, 24). The examples are synthetic.
 
 Use `panel_grid` to specify the enclosing rectangle and horizontal and vertical gaps in millimetres. Number panels from the top left across rows. Assign a common `share_y` identifier only when panels should have the same scale and height. Set `legend.rect` to reserve an area outside the axes. Inspect the PDF-derived `<id>.gray.png` in the checks directory. See the [design comparison](design.md) for the rationale.
 

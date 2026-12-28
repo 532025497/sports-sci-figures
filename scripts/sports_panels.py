@@ -7,6 +7,7 @@ are values in data units. Groups are keyed by meaning, never by the order of row
 import math
 
 import numpy as np
+from bar_fills import BarKey, GradientBar, bar_colors, bar_mode
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import NullLocator
@@ -699,6 +700,7 @@ def comparison_groups(panel, roles):
 
 def grouped_bars(ax, p, roles, prefix):
     """Draw from a true zero. Keep the estimate and its two supplied endpoints separate."""
+    mode = bar_mode(p)
     groups = comparison_groups(p, roles)
     cats = labels(p["categories"])
     require(
@@ -712,8 +714,8 @@ def grouped_bars(ax, p, roles, prefix):
     digits = p.get("digits", 1)
     require(type(digits) is int and 0 <= digits <= 5, "bar label precision")
     require(
-        type(p.get("percent", False)) is bool and type(p.get("hatch", True)) is bool,
-        "percent and hatch must be boolean",
+        type(p.get("percent", False)) is bool,
+        "percent must be boolean",
     )
     kinds = {s.get("interval") for s in p["series"]}
     require(len(kinds) == 1, "use the same interval definition for every group")
@@ -752,22 +754,29 @@ def grouped_bars(ax, p, roles, prefix):
         restrict(low + high, p["ylim"], "bar or interval")
         if p.get("percent"):
             require(max(high) <= 100, "percentage exceeds 100")
-        hatch = patterns[role] if p.get("hatch", True) else ""
+        hatch = patterns[role] if mode == "hatched" else ""
         style = dict(facecolor=st.line, edgecolor=outlines[role], lw=0.6, hatch=hatch)
-        handles.append(
-            Rectangle(
-                (0, 0), 1, 1, **style, label=name + (" (" + s["interval"] + ")" if limits else "")
-            )
-        )
+        caption = name + (" (" + s["interval"] + ")" if limits else "")
+        shades = bar_colors(role, mode, len(cats))
+        classic = mode in ("hatched", "solid")
+        if classic:
+            handles.append(Rectangle((0, 0), 1, 1, **style, label=caption))
+        else:
+            handles.append(BarKey(caption, f"{prefix}b{j}", shades))
         for i, v in enumerate(vals):
             tag = f"{prefix}b{j}_{i}"
             mid = i + (j - (len(groups) - 1) / 2) * pitch
             left, right = mid - width / 2, mid + width / 2
-            ax.add_patch(Rectangle((left, 0), width, v, gid=tag, zorder=2, **style))
+            base, crown = shades[i]
+            if classic:
+                ax.add_patch(Rectangle((left, 0), width, v, gid=tag, zorder=2, **style))
+            else:
+                ax.add_patch(GradientBar((left, 0), width, v, stops=shades[i], gid=tag, zorder=2))
             data[tag] = dict(
                 points=[[left, 0], [right, 0], [right, v], [left, v]],
-                color=st.line,
+                color=base,
                 fill=True,
+                crown=crown if v > 0 and crown != base else None,
                 hatched=bool(hatch),
             )
             if limits:
@@ -779,9 +788,19 @@ def grouped_bars(ax, p, roles, prefix):
                     ("hi", [mid - cap, mid + cap], [high[i]] * 2),
                 ]:
                     cid = tag + "_" + suffix
-                    ax.plot(xs, ys, color="white", lw=1.65, zorder=3, solid_capstyle="butt")
-                    ax.plot(xs, ys, color=INK, lw=0.8, zorder=4, gid=cid, solid_capstyle="butt")
-                    data[cid] = dict(points=list(zip(xs, ys)), color=INK)
+                    if classic:
+                        ax.plot(xs, ys, color="white", lw=1.65, zorder=3, solid_capstyle="butt")
+                    ink = INK if classic else "#283B4D"
+                    ax.plot(
+                        xs,
+                        ys,
+                        color=ink,
+                        lw=0.8 if classic else 0.72,
+                        zorder=4,
+                        gid=cid,
+                        solid_capstyle="butt",
+                    )
+                    data[cid] = dict(points=list(zip(xs, ys)), color=ink)
             if p.get("direct", True):
                 text = f"{v:.{digits}f}"
                 require(

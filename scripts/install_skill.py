@@ -20,6 +20,7 @@ FILES = [
     "docs/design.md",
 ]
 SCRIPTS = [
+    "bar_fills",
     "check_artwork",
     "export_tiff",
     "ink_guard",

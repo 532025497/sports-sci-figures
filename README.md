@@ -23,11 +23,13 @@
 
 ## 同一张图，两个指标怎么比
 
-![模拟调查结果。左右两图采用同一百分比纵轴。蓝色实心和橙色斜纹柱分别表示两组，数字位于区间线外。](docs/figures/targets.svg)
+![模拟调查结果。左右两图采用同一百分比纵轴。蓝橙两组柱子随年龄段逐级加深，数字位于区间线外。](docs/figures/targets.svg)
 
 [分组柱图参数](examples/targets.json) · [汇总散点图](docs/figures/regions.svg) · [为什么这样画](docs/design.md)
 
-两个面板使用相同的纵轴和年龄顺序，柱子从零起画。按组固定颜色和纹理，图例在上方独占一行。数字是柱高，误差线使用输入表给出的两个端点。黑白打印时仍可以靠纹理分组。
+两个面板使用相同的纵轴和年龄顺序，柱子从零起画。蓝色表示女性，橙色表示男性。每根柱子从下到上逐渐变浅，年龄越大，同组的颜色越深。读数看柱高和数字，区间线使用输入表给出的两个端点。
+
+示例在两个面板中都设了 `"bar_fill": "ordered"`。换成地区、项目等没有自然顺序的类别时，使用默认的 `gradient`，让同组各柱保持一致。[查看五种填色方式](docs/inputs.md#bar-fill)。
 
 ## 先跑通第一张图
 
@@ -62,7 +64,7 @@ py -3.13 -m venv .venv
 | `build/figures/PDF/activity.pdf` | 用嵌入字体的矢量稿核对刊宽和字形 |
 | `build/figures/SVG/activity.svg` | 在矢量编辑器里选中文字和线条 |
 | `build/figures/TIFF/activity.tif` | 600 dpi RGB，LZW 无损压缩 |
-| `build/checks/activity.gray.png` | 从导出 PDF 生成的灰度校样，供人工核对纹理、点形和参考线 |
+| `build/checks/activity.gray.png` | 从导出 PDF 生成的灰度校样，供人工核对明暗、点形和参考线 |
 | `build/checks/activity.json` | 核对来源、字号、SVG 坐标、TIFF 像素和成品校验值 |
 
 复现上面的双面板图和地区汇总点，可用同一解释器运行下面两条命令。

@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from bar_fills import bar_colors, bar_mode
 from ink_guard import score
 from plot_aggregates import (
     arranged,
@@ -23,7 +24,7 @@ from plot_aggregates import (
     validate,
 )
 from series_checks import centiles, composition, interval, paint_order, survival
-from sports_palette import audit, journal
+from sports_palette import audit, gray, journal
 from sports_panels import PLOTS, tile_color
 
 
@@ -117,7 +118,7 @@ class Graphics(unittest.TestCase):
             ("yticks", [0, 40, 80]),
             ("ylabel", "Cases"),
             ("categories", ["55+", "35–54", "18–34"]),
-            ("hatch", False),
+            ("bar_fill", "steps"),
         ]:
             spec = example("targets")
             spec["panels"][1][field] = value
@@ -164,7 +165,7 @@ class Graphics(unittest.TestCase):
     def test_bar_zero_and_no_intervals(self):
         a = example("targets")
         for p in a["panels"]:
-            p.update(hatch=False, direct=False)
+            p.update(direct=False)
             for s in p["series"]:
                 for k in ("lo", "hi", "interval"):
                     s.pop(k)
@@ -172,8 +173,58 @@ class Graphics(unittest.TestCase):
         report = render(a, self.out, self.work)
         self.assertEqual(report["svg"]["data_groups"], 12)
 
+    def test_bar_fill_options(self):
+        self.assertEqual(bar_mode({}), "gradient")
+        self.assertEqual(bar_mode({"hatch": False}), "solid")
+        self.assertEqual(bar_mode({"hatch": True}), "hatched")
+        for bad in [{"bar_fill": "rainbow"}, {"hatch": True, "bar_fill": "steps"}]:
+            with self.assertRaises(ValueError):
+                bar_mode(bad)
+        for mode in ["gradient", "steps", "solid"]:
+            spec = example("targets")
+            for panel in spec["panels"]:
+                panel["bar_fill"] = mode
+            with journal():
+                fig, checks, _ = layout(spec)
+                path = self.out.with_suffix(".svg")
+                fig.savefig(path)
+                fig.clear()
+                self.assertEqual(read_svg(path, checks)["vertices"], 120)
+
+    def test_ordered_shades(self):
+        blue, orange = [bar_colors(r, "ordered", 3) for r in ["blue", "orange"]]
+        for i, (b, o) in enumerate(zip(blue, orange)):
+            self.assertGreater(gray(b[1]), gray(b[0]))
+            self.assertGreater(gray(o[1]), gray(o[0]))
+            for k in [0, 1]:
+                self.assertGreaterEqual(gray(o[k]) - gray(b[k]), 35)
+                if i:
+                    self.assertLess(gray(b[k]), gray(blue[i - 1][k]))
+                    self.assertLess(gray(o[k]), gray(orange[i - 1][k]))
+        self.assertEqual(len(set(bar_colors("blue", "gradient", 3))), 1)
+
+    def test_gradient_paint_and_direction(self):
+        with journal():
+            fig, checks, _ = layout(example("targets"))
+            path = self.out.with_suffix(".svg")
+            fig.savefig(path)
+            fig.clear()
+        original = path.read_text(encoding="utf-8")
+        self.assertEqual(original.count("<linearGradient "), 18)
+        self.assertEqual(read_svg(path, checks)["vertices"], 120)
+        for old, new in [
+            (checks["g1_b0_0"]["crown"], "#dddddd"),
+            ('y1="100%"', 'y1="0%"'),
+            ("url(#g1_b0_0_paint)", "url(#g1_b1_0_paint)"),
+        ]:
+            path.write_text(original.replace(old, new), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "gradient"):
+                read_svg(path, checks)
+
     def test_bar_readback_includes_hatching_endpoints_and_values(self):
         spec = example("targets")
+        for panel in spec["panels"]:
+            panel["bar_fill"] = "hatched"
         with journal():
             fig, checks, _ = layout(spec)
             path = self.out.with_suffix(".svg")

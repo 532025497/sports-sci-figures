@@ -18,6 +18,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import pypdfium2 as pdf
+from bar_fills import BarKey, BarKeyHandler, bar_mode
 from check_artwork import inspect
 from export_tiff import export
 from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -115,7 +116,12 @@ def validate(spec):
         if p["kind"] in ("grouped_bar", "scatter"):
             for group in p["series"]:
                 style = (
-                    (p["kind"], group.get("interval"), p.get("hatch", True))
+                    (
+                        p["kind"],
+                        group.get("interval"),
+                        bar_mode(p),
+                        p["categories"] if bar_mode(p) in ("steps", "ordered") else None,
+                    )
                     if p["kind"] == "grouped_bar"
                     else (p["kind"], p.get("alpha", 0.72), p.get("marker_pt", 5))
                 )
@@ -148,7 +154,7 @@ def validate(spec):
                 cols = (
                     p["categories"],
                     [s["name"] for s in p["series"]],
-                    p.get("hatch", True),
+                    bar_mode(p),
                     p.get("percent", False),
                 )
                 require(
@@ -242,6 +248,7 @@ def layout(spec):
             anchor = (opt.get("x", 0.5), opt.get("y", 0.994))
         guide = fig.legend(
             handles=list(legend.values()),
+            handler_map={BarKey: BarKeyHandler()},
             loc="center" if reserved else "upper center",
             bbox_to_anchor=anchor,
             ncols=cols,
@@ -357,7 +364,26 @@ def read_svg(path, checks, risk_text=None):
         require(tag in index, "missing data group " + tag)
         obj = index[tag]
         paint = ET.tostring(obj, encoding="unicode").lower()
-        if c.get("hatched") is False:
+        if c.get("crown"):
+            paint_id = tag + "_paint"
+            grad = index.get(paint_id)
+            require(
+                grad is not None
+                and grad.tag.endswith("}linearGradient")
+                and [grad.get(k) for k in ("x1", "y1", "x2", "y2")] == ["0%", "100%", "0%", "0%"],
+                "missing or reversed gradient " + tag,
+            )
+            require(
+                [(s.get("offset"), s.get("stop-color")) for s in grad.findall("{*}stop")]
+                == [("0%", c["color"]), ("100%", c["crown"])],
+                "changed gradient stops " + tag,
+            )
+            path_node = obj.find("{*}path")
+            require(
+                path_node is not None and path_node.get("fill") == f"url(#{paint_id})",
+                "wrong gradient reference " + tag,
+            )
+        elif c.get("hatched") is False:
             require(not re.search(r"fill:\s*url", paint), "unexpected bar pattern " + tag)
         if c.get("hatched"):
             pattern = re.search(r"fill:\s*url\(#([^)]+)\)", paint)

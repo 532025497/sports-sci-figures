@@ -16,13 +16,16 @@
 |---|---|---|
 | 多个面板要横向比较 | [并排指标和图例区域](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_ImmunoStruct/plot_bars.py) | 用刊宽和毫米间距算等大面板。单独给图例留空间，绘完量一下实际外框。图例挡住数据就停止 |
 | 柱图需要准确读数 | [柱上标注和纹理](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_CellSpliceNet/plot_ablation.py) | 柱顶是估计值。数字放在区间上限外，保留不对称上下界，反读 SVG 中的柱、区间线、两端横线和数值 |
-| 印刷丢失色彩 | [纹理与轮廓](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_ophthal_review/plot_trend.py) | 蓝色实心，橙色斜纹，图例同步。所有图从导出 PDF 生成灰度校样。色标有方向的热图还要直接标数 |
+| 有序组别的层次 | [同色分级](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_ImmunoStruct/plot_bars.py#L80) | 用类别顺序确定蓝、橙各自的明度。另加柱内渐变，核对 SVG 渐变方向、色值和引用 |
+| 印刷丢失色彩 | [纹理与轮廓](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_ophthal_review/plot_trend.py) | 黑白印刷可切换至 `hatched`，图例同步。所有图从导出 PDF 生成灰度校样。色标有方向的热图还要直接标数 |
 | 点重叠后数量难读 | [透明点和重点标记](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/figure_VIGIL/plot_concept.py) | 输入地区、队伍等汇总点。固定点形和透明度，空心圆能包住同坐标的方块。核查记录列出重叠数，不移动坐标 |
 | 图稿缩小后难读 | [按用途调整图形和字体](https://github.com/ChenLiu-1996/figures4papers/blob/daa2833f03878454cb9b6ad3f9ecb68acad36ade/scientific-figure-making/references/design-theory.md) | 先按最终尺寸布图，从导出 PDF 回读字号和嵌字情况。保留可编辑 SVG 和 600 dpi TIFF |
 
 ## 蓝橙约定
 
 蓝 `#17558F` 和橙 `#D6600A` 只代表预先选定的组别。不要按谁的结果更好或显著性换色。中性灰可给参照组，浅色带表达已注明类型的区间。连续热图的两端由色标定义，色标要标清单位和中点。遇到同页既有色标又有分组的情况，分开图例并在图注说明。
+
+[分组柱图](inputs.md#bar-fill)沿用蓝橙分组。渐变采用单独调配的明暗色值。柱内颜色变化只用于视觉过渡，跨柱明暗只随类别次序变化。例图中 55 岁及以上组的蓝色最深，实际柱高最低。
 
 ## 验稿练习
 

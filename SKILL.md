@@ -1,6 +1,6 @@
 ---
 name: sports-sci-figures
-description: "Create English sports and exercise science figures from verified aggregate results. Use for 体育科研绘图, 公共调查数据可视化, 蓝橙配色, 分组柱图, 地区散点图, 灰度校样, grouped bars, aggregate scatter, dose curves, heatmaps, centile bands, survival curves with risk tables, 100% stacked bars, paired dot plots, histograms, editable SVG, vector PDF or 600 dpi TIFF. Supports plotting and artwork checks only."
+description: "Create English sports and exercise science figures from verified aggregate results. Use for 体育科研绘图, 公共调查数据可视化, 蓝橙配色, 渐变柱状图, 分组柱图, 地区散点图, 灰度校样, grouped bars, aggregate scatter, dose curves, heatmaps, centile bands, survival curves with risk tables, 100% stacked bars, paired dot plots, histograms, editable SVG, vector PDF or 600 dpi TIFF. Supports plotting and artwork checks only."
 ---
 
 # Sports SCI Figures
@@ -17,7 +17,7 @@ Use the user's language for discussion. Keep chart labels in English. This skill
 
 Consult the [design comparison](docs/design.md) when choosing a display for multi-panel comparisons, publication width or grayscale printing.
 
-- For nonnegative categorical levels, use [grouped bars](examples/targets.json) with a zero baseline, direct values above supplied endpoints and a role-specific hatch. For small differences between two groups prefer paired dots. Do not truncate bars, fabricate errors or treat percentages from different denominators as interchangeable.
+- For nonnegative categorical levels, use [grouped bars](examples/targets.json) with a zero baseline, direct values above supplied endpoints and a fixed blue/orange group order. Default to soft vertical gradients. Use `bar_fill: ordered` for ordered categories such as age bands, keeping the same shades in every panel. Never shade by significance or sort by bar height. For monochrome print use `hatched`. For small differences between two groups prefer paired dots. Do not truncate bars, fabricate errors or treat percentages from different denominators as interchangeable.
 - Use [scatter](examples/regions.json) only for explicitly identified aggregate units such as regions or teams. Preserve coincident points, disclose the reported count and do not infer individual-level associations from regional summaries.
 - Use `panel_grid` for equal panels with physical spacing. Reserve `legend.rect` outside plotting areas. Use `share_y` only for the same units and comparable estimates. When crowded, wrap panels to another row or edit the margins before reducing type size.
 
