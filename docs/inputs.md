@@ -42,12 +42,14 @@
 - 每个需共用纵轴尺度的面板填写相同的 `share_y` 字符串，例如 `"rate"`。程序核对范围、刻度、单位标签、参考线、线性或对数尺度以及物理高度。分组柱还核对组序、类别序和填色方式。它不会自动改动数据或量程。
 - 查看检查目录中的 `<id>.gray.png`。这是从最终 PDF 渲染出的灰度预览，保留彩色原稿。若在编辑器里修改过 PDF，校样也要重新核对。自动导出不会覆盖手工改过的校样。
 
-## 九种面板
+## 十一种面板
 
 数值轴使用 `xlim`、`ylim`、`xticks`、`yticks`、`xlabel` 和 `ylabel`。对数轴设 `xlog` 或 `ylog`，上下限都必须为正。比值的无效线 `null` 通常为 1，差值为 0。不要通过换刻度文字改变单位。
 
 | 组件 | 最少需要什么 | 特别核对 |
 |---|---|---|
+| [ridge_forest](../examples/ridges.json) | `rows`、`xlabel`、`xlim`、`xticks`、`null`、`interval_type`、`level` | 按原顺序排结局。逐行提供名称、研究数、估计、上下限和可选的分布轮廓与研究点。保留独立的数值列 |
+| [signed_change](../examples/changes.json) | `rows`、`aggregate_only: true`、`xlabel`、`ylabel`、`ylim`、`yticks` | 每支队都提供前测、后测、报告的变化量。逐行核对差值后按降序绘图，保留明确的零点 |
 | [grouped_bar](../examples/targets.json) | `categories`、`xlabel`、`ylabel`、`ylim`、`yticks`，每个 `series` 提供 `name` 和 `y`。有区间时全部给出 `lo`、`hi` 和 `interval` | 线性纵轴必须从 0 开始并标 0。`percent: true` 时按 0–100 检查。保留柱顶留白，`digits` 控制直标精度。默认显示估计值（`direct`），[填色](#bar-fill)默认用 `gradient` |
 | [scatter](../examples/regions.json) | 填写数值轴、`aggregate_only: true`、汇总单位 `unit` 及每组 `name`、`x`、`y` | `alpha` 范围 0.25–1，`marker_pt` 基准尺寸 2–10。只接受汇总点，不计算拟合、点权重或随机位移。检查记录中 `coincident` 等于总点数减去唯一坐标数 |
 | [curve](../examples/activity.json) | `series` 内每组有 `name`、递增的 `x` 和对应的 `y`。画带时给 `lo`、`hi`、`interval` | `95% CI`、`SE`、`IQR` 代表不同含义。上下限逐点提供。`reference` 只用于区间也固定在无效值的点 |
@@ -57,6 +59,21 @@
 | [composition](../examples/composition.json) | `categories`、`group_names` 和 `groups`。每个 `parts` 成分提供 `value` 与 `denominator`。确认 `exclusive` 为真，`total` 为 1 或 100 | 同一条柱须使用一致的人群、权重和模型。合计可放 `composites` 做核对，不能再堆叠一次。舍入容差 `tolerance` 须有依据 |
 | [paired](../examples/paired.json) | 两个 `groups`、行名 `labels` 和按组名索引的 `values`，另给横轴配置 | 行顺序一致，连线只表示这两个值的差距。小空间可用 `direct: false` 关闭数值直标 |
 | [histogram](../examples/distribution.json) | 等宽箱边界 `edges`、频数 `counts`、合计 `total` 及组名 `name` | 边界比箱数多一个。可加 `observed` 和 `obs_name`。不等宽分箱需要另行处理密度 |
+
+### 山峦森林图
+
+复制 [ridges.json](../examples/ridges.json)。每行的 `name` 唯一，`k` 是研究数，`estimate`、`lo`、`hi` 属于同一个估计，必须在同一线性量轴内。面板级 `interval_type` 取 `CI` 或 `CrI`，`level` 使用百分数，例如 95。把参照值 `null` 列入横轴刻度。
+
+- `profile` 是按横坐标严格递增的 `[x, height]` 列表。高度非负，按行最高点归一化。缺少分布时写 `null`。程序不会从区间推造分布。
+- `marks` 是研究点的横坐标，数量不能超过 `k`，未提供时用 `[]`。重合点保持原位。若只显示部分点位，请用图注说明。
+- 数值区之外左留至少 41 mm，右留至少 43 mm 放表格，示例使用 45 和 49 mm。用实际刊宽检查长结局名和区间。`digits` 控制数值列显示精度。保留足够的小数位以区分近零值和区间端点。
+- 颜色固定表示图层，`roles` 可以是空对象。方块、区间和密度各自读取。换数据时逐行复核方向、单位和研究数。
+
+### 配对变化柱图
+
+复制 [changes.json](../examples/changes.json)。每个汇总单位的 `name`、`pre`、`post` 和 `change` 一起存放。程序检查 `post − pre = change`，绝对差容许 1e-8 的浮点误差。若表中值经过舍入，回到原始精度核对。并列时保持原输入顺序。别用参与者记录替代队伍汇总。
+
+`highlight` 可填一个已存在的名称。该行无论排第几都用橙色，其他行用蓝色。`thresholds` 可列出至多三条 `[英文图例, 数值]` 参考线，实际用途和来源应在图注中说明。必须保留 0 刻度，量程还要容下柱外数字。比较同一批队伍时可用 `share_y` 固定尺度和高亮对象。
 
 ### 同一数据画两次
 

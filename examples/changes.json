@@ -1,0 +1,166 @@
+{
+  "id": "changes",
+  "source": "Synthetic team averages. Only team B differs across the two input tables.",
+  "status": "illustration",
+  "roles": {},
+  "size_mm": [
+    180,
+    86
+  ],
+  "font_size": 8.7,
+  "legend": {
+    "rect": [
+      5,
+      75,
+      170,
+      10
+    ]
+  },
+  "panel_grid": {
+    "rect": [
+      16,
+      21,
+      159,
+      45
+    ],
+    "columns": 2,
+    "gap_mm": [
+      21,
+      0
+    ]
+  },
+  "panels": [
+    {
+      "id": "A",
+      "title": "Original inputs",
+      "kind": "signed_change",
+      "share_y": "volume",
+      "aggregate_only": true,
+      "xlabel": "Team",
+      "ylabel": "Change (hours/week)",
+      "ylim": [
+        -1,
+        3.2
+      ],
+      "yticks": [
+        -1,
+        0,
+        1,
+        2,
+        3
+      ],
+      "digits": 1,
+      "thresholds": [
+        [
+          "Example threshold (0.5 h/week)",
+          0.5
+        ]
+      ],
+      "rows": [
+        {
+          "name": "A",
+          "pre": 4,
+          "post": 5.5,
+          "change": 1.5
+        },
+        {
+          "name": "B",
+          "pre": 3,
+          "post": 2.5,
+          "change": -0.5
+        },
+        {
+          "name": "C",
+          "pre": 2,
+          "post": 4.2,
+          "change": 2.2
+        },
+        {
+          "name": "D",
+          "pre": 4,
+          "post": 4,
+          "change": 0
+        },
+        {
+          "name": "E",
+          "pre": 3.1,
+          "post": 3.9,
+          "change": 0.8
+        },
+        {
+          "name": "F",
+          "pre": 2.8,
+          "post": 2.6,
+          "change": -0.2
+        }
+      ],
+      "highlight": "B"
+    },
+    {
+      "id": "B",
+      "title": "Team B updated",
+      "kind": "signed_change",
+      "share_y": "volume",
+      "aggregate_only": true,
+      "xlabel": "Team",
+      "ylabel": "Change (hours/week)",
+      "ylim": [
+        -1,
+        3.2
+      ],
+      "yticks": [
+        -1,
+        0,
+        1,
+        2,
+        3
+      ],
+      "digits": 1,
+      "thresholds": [
+        [
+          "Example threshold (0.5 h/week)",
+          0.5
+        ]
+      ],
+      "rows": [
+        {
+          "name": "A",
+          "pre": 4,
+          "post": 5.5,
+          "change": 1.5
+        },
+        {
+          "name": "B",
+          "pre": 3,
+          "post": 5.5,
+          "change": 2.5
+        },
+        {
+          "name": "C",
+          "pre": 2,
+          "post": 4.2,
+          "change": 2.2
+        },
+        {
+          "name": "D",
+          "pre": 4,
+          "post": 4,
+          "change": 0
+        },
+        {
+          "name": "E",
+          "pre": 3.1,
+          "post": 3.9,
+          "change": 0.8
+        },
+        {
+          "name": "F",
+          "pre": 2.8,
+          "post": 2.6,
+          "change": -0.2
+        }
+      ],
+      "highlight": "B"
+    }
+  ]
+}

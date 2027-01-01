@@ -1,4 +1,4 @@
 interface:
   display_name: "Sports SCI Figures"
-  short_description: "九类体育科研蓝橙图、灰度校样、矢量图与 600 dpi TIFF 的绘制和核查"
+  short_description: "体育科研蓝橙绘图，含山峦森林图、变化量排序、矢量图与 600 dpi TIFF 核查"
   default_prompt: "用 $sports-sci-figures 根据已审核的汇总表画英文蓝橙图，核对数值后导出 PDF、SVG 和 600 dpi TIFF。"

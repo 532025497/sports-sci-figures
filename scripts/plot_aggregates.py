@@ -21,11 +21,12 @@ import pypdfium2 as pdf
 from bar_fills import BarKey, BarKeyHandler, bar_mode
 from check_artwork import inspect
 from export_tiff import export
+from linked_panels import RIDGE_MARGINS_MM
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.text import Text
 from series_checks import grid, label, numbers, require
-from sports_palette import COLORS, INK, STEEL, audit, journal
+from sports_palette import COLORS, INK, STEEL, audit, journal, save_svg
 from sports_panels import PLOTS
 
 
@@ -110,9 +111,14 @@ def validate(spec):
         require(p["kind"] in PLOTS, "unsupported component")
         x, y, m, n = numbers(p["rect"], "panel box in mm from bottom left")
         require(0 <= x < x + m <= w and 0 <= y < y + n <= h, "panel outside page")
+        left, right = x, x + m
+        if p["kind"] == "ridge_forest":
+            left -= RIDGE_MARGINS_MM[0]
+            right += RIDGE_MARGINS_MM[1]
+            require(0 <= left < right <= w, "reserve space for both forest table columns")
         for a, b, c, d in spans:
-            require(x + m <= a or x >= c or y + n <= b or y >= d, "overlapping panel bodies")
-        spans.append((x, y, x + m, y + n))
+            require(right <= a or left >= c or y + n <= b or y >= d, "overlapping panel bodies")
+        spans.append((left, y, right, y + n))
         if p["kind"] in ("grouped_bar", "scatter"):
             for group in p["series"]:
                 style = (
@@ -134,7 +140,10 @@ def validate(spec):
             key = label(p["share_y"])
             require(
                 p["kind"]
-                in ("curve", "centile", "survival", "scatter", "grouped_bar", "histogram"),
+                in (
+                    "curve", "centile", "survival", "scatter", "grouped_bar", "histogram",
+                    "signed_change",
+                ),
                 "unsupported shared y axis",
             )
             scale = (
@@ -150,6 +159,11 @@ def validate(spec):
                 scales.setdefault(key, scale) == scale,
                 "shared y axes differ in range, ticks, units, reference or height",
             )
+            if p["kind"] == "signed_change":
+                require(
+                    scales.setdefault(("change", key), p.get("highlight")) == p.get("highlight"),
+                    "shared change panels must highlight the same row",
+                )
             if p["kind"] == "grouped_bar":
                 cols = (
                     p["categories"],
@@ -316,6 +330,11 @@ def layout(spec):
             require(not key_box.overlaps(bb), "legend overlaps text " + s)
         if txt.get_gid() and re.fullmatch(r"g\d+_b\d+_\d+_label", txt.get_gid()):
             require(bb.y1 <= txt.axes.bbox.y1, "bar labels need more headroom above intervals")
+        if txt.get_gid() and re.fullmatch(r"g\d+_change_delta_\d+_label", txt.get_gid()):
+            require(
+                bb.y0 >= txt.axes.bbox.y0 and bb.y1 <= txt.axes.bbox.y1,
+                "expand the vertical limits to include change labels",
+            )
         if not bb.width or not bb.height:
             continue
         if (
@@ -405,6 +424,11 @@ def read_svg(path, checks, risk_text=None):
                 and "".join(index[tag + "_label"].itertext()).strip() == c["text"],
                 "changed cell label " + tag,
             )
+        for label_id, expected in c.get("labels", {}).items():
+            require(
+                label_id in index and "".join(index[label_id].itertext()).strip() == expected,
+                "changed category or count " + label_id,
+            )
         if not c.get("only_markers"):
             bits = [el.attrib.get("d", "") for el in obj.iter() if el.tag.endswith("}path")]
             bits += [
@@ -443,6 +467,7 @@ def read_svg(path, checks, risk_text=None):
                 loc.shape == raw.shape and np.allclose(raw, loc, rtol=0, atol=0.003),
                 "marker displacement " + tag,
             )
+            worst = max(worst, float(np.abs(loc - raw).max()))
         count += len(raw)
     return dict(
         data_groups=len(checks),
@@ -490,7 +515,7 @@ def render(spec, output, work):
         with journal(spec.get("font", "DejaVu Sans"), spec.get("font_size", 9)):
             fig, checks, count = layout(spec)
             fig.savefig(a, metadata={"Creator": "sports-sci", "CreationDate": None})
-            fig.savefig(b, metadata={"Creator": "sports-sci", "Date": None})
+            save_svg(fig, b)
             risk = getattr(fig, "_risk_text", {})
             layout_report = fig._layout_report
             scatter_report = getattr(fig, "_aggregate_counts", {})

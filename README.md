@@ -1,39 +1,42 @@
 # Sports SCI Figures
 
-**把已经核对过的体育科研结果，画成可以继续编辑的英文图。**
+**把核对过的体育科研汇总结果画成英文图。** 输入数值，Python 负责画图、排版和核对导出文件。可以直接运行，也可以作为 Codex 技能使用。
 
-[English guide](docs/English.md) · [示例图谱](docs/gallery.md) · [数据格式](docs/inputs.md) · [与 figures4papers 的对照](docs/design.md) · [Agent Skill](SKILL.md) · [MIT](LICENSE)
+[English](docs/English.md) · [示例图谱](docs/gallery.md) · [输入字段](docs/inputs.md) · [八个绘图函数](docs/linked-panels.md) · [技能说明](SKILL.md) · [MIT](LICENSE)
 
-用一张图同时回答两个问题。左边看活动量和力量训练频次的全部组合，右边抽出其中两行，展示估计值和 95% 置信区间。两边引用同一组数，导出前会核对每一列。
+## 改一行数据，图会怎样变？
 
-![模拟示例。左侧是不同运动量与力量训练频次的比值热图，右侧是每周零次及三次力量训练的曲线与置信区间。](docs/figures/activity.svg)
+两幅图中，橙色始终代表 B 队。前测都是每周 3 小时。把 B 队的后测从 2.5 改成 5.5 小时，变化量就从 **−0.5 变成 +2.5**。柱子从零线下方移到上方，长度变成原来的 5 倍，排名从最后升到第一。其他 5 支队的数据、纵轴和配色都保持不变。
 
-[查看这张图的输入](examples/activity.json) · [打开矢量图](docs/figures/activity.svg)
+![两组模拟输入的变化量柱图。橙色 B 队由最右侧的负值移到最左侧的正值。](docs/figures/changes.svg)
 
-图中数据均为模拟值，仅演示画法。热图颜色表示比值相对 1 的高低，曲线的颜色和点形区分训练频次。
+[两组输入](examples/changes.json) · [画柱和排序的代码](scripts/linked_layers.py) · [导出后的坐标测试](tests/test_redraw.py) · [可编辑 SVG](docs/figures/changes.svg)
 
-## 适合什么时候用
+每行给出队名、前测、后测和表中报告的变化量。程序先核对 `post − pre = change`，再按变化量排序。并列时保留输入顺序。试着只改后测、漏改变化量，程序会在导出前指出错误。
 
-手上已有 R、Stata、Python 或其他软件输出的汇总表，想把它排成主图或补图，尤其是运动健康调查、队列研究、训练监测和体适能评价。可以直接运行 Python，也可以让支持 Agent Skills 的助手把汇总表整理成绘图参数。
+## 山峦森林图怎么画？
 
-- **9 类图**。分组柱图、汇总散点图、曲线与区间带、热图、百分位带、生存曲线与风险表、100% 堆积条、哑铃图和直方图。
-- **蓝橙双重编码**。主组用蓝色空心圆和实线，对照组用橙色方块和虚线。缩印成灰度后仍有点形和线型可看。
-- **四种成图**。矢量 PDF、保留文字的 SVG、600 dpi 无损 TIFF 和 PNG 预览。检查目录另存灰度校样和 JSON 核查记录。
-- **只读汇总结果**。不拟合模型、不补缺失值、不猜区间，不需要上传受试者记录。命令行绘图在本地完成。
+横线表示区间，橙色方块表示合并估计，短竖线标记各研究的估计值，蓝色轮廓按行缩放。四层分别读取。第三行没有提供分布和研究点，因此只画合并估计与区间。
 
-## 同一张图，两个指标怎么比
+![六项运动表现的模拟山峦森林图，包含研究数、各研究点位、效应轮廓及合并估计和区间。](docs/figures/ridges.svg)
 
-![模拟调查结果。左右两图采用同一百分比纵轴。蓝橙两组柱子随年龄段逐级加深，数字位于区间线外。](docs/figures/targets.svg)
+[模拟输入](examples/ridges.json) · [表格和图层代码](scripts/linked_panels.py) · [可编辑 SVG](docs/figures/ridges.svg)
 
-[分组柱图参数](examples/targets.json) · [汇总散点图](docs/figures/regions.svg) · [为什么这样画](docs/design.md)
+可以自己验证。复制 `ridges.json`，把第一行 Jump height 的 `estimate` 从 `0.32` 改成 `0.12`。图中数轴宽 86 mm，跨度为 2。重画后方块会向左移动 **8.6 mm**，右侧数字更新。区间线和山峰轮廓都留在原处。[测试](tests/test_redraw.py)会从最终 SVG 读回这些位置。这一步仅用模拟数据检验绘图逻辑。
 
-两个面板使用相同的纵轴和年龄顺序，柱子从零起画。蓝色表示女性，橙色表示男性。每根柱子从下到上逐渐变浅，年龄越大，同组的颜色越深。读数看柱高和数字，区间线使用输入表给出的两个端点。
+## 从哪里开始
 
-示例在两个面板中都设了 `"bar_fill": "ordered"`。换成地区、项目等没有自然顺序的类别时，使用默认的 `gradient`，让同组各柱保持一致。[查看五种填色方式](docs/inputs.md#bar-fill)。
+| 手里有什么 | 推荐入口 | 会得到什么 |
+|---|---|---|
+| R、Stata、Python 或其他软件已经算好的汇总表 | 复制 [10 份 JSON 示例](examples/)中最接近的一份，使用 [plot_aggregates.py](scripts/plot_aggregates.py) | 11 种面板，可组合排版。输出 PDF、SVG、600 dpi TIFF、PNG、灰度校样和核查记录 |
+| 已有 Matplotlib 脚本，想加入边际分布、波形差值、桑基与气泡等 | [8 个可导入的函数](docs/linked-panels.md)和 [3 套可运行组图](scripts/linked_examples.py) | 按自己的版面组合图层。示例命令输出 PDF 和 SVG |
+| 想让助手按研究问题选图 | 安装 [Agent Skill](SKILL.md)，提供汇总表和单位、参照组、区间说明 | 先核对输入，再出图并复查 |
 
-## 先跑通第一张图
+山峦森林图和配对变化柱图同时提供 JSON 与 Python 两种入口。所有示例均使用模拟值。脚本只在本地绘图，无需上传参与者记录，也不会拟合模型或补算缺失区间。
 
-准备 Git 和 Python 3.11–3.13。没有 Git 也可以[下载 ZIP](https://github.com/532025497/sports-sci-figures/archive/refs/heads/main.zip)，解压后在含 `SKILL.md` 的目录打开终端，跳过前两行。
+## 先跑通一张图
+
+使用 Python 3.11–3.13。也可以直接[下载 ZIP](https://github.com/532025497/sports-sci-figures/archive/refs/heads/main.zip)，解压后在含 `SKILL.md` 的目录打开终端，跳过前两行。
 
 **macOS / Linux**
 
@@ -43,7 +46,7 @@ cd sports-sci-figures
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python scripts/plot_aggregates.py examples/activity.json --output build/figures --work build/checks
+python scripts/plot_aggregates.py examples/changes.json --output build/figures --work build/checks
 ~~~
 
 **Windows PowerShell**
@@ -53,61 +56,74 @@ git clone https://github.com/532025497/sports-sci-figures.git
 Set-Location sports-sci-figures
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe scripts/plot_aggregates.py examples/activity.json --output build/figures --work build/checks
+.\.venv\Scripts\python.exe scripts/plot_aggregates.py examples/changes.json --output build/figures --work build/checks
 ~~~
 
-首次运行可能需要建立字体缓存。Windows 如果安装的是 Python 3.12，请将 `-3.13` 改为 `-3.12`。
+首次运行可能需要建立字体缓存。Windows 使用 Python 3.12 时把 `-3.13` 改为 `-3.12`。下文的 `python` 均指安装上述依赖的解释器，在 PowerShell 中可写成 `.\.venv\Scripts\python.exe`。
 
-| 打开哪个文件 | 用途 |
+| 文件 | 用途 |
 |---|---|
-| `build/figures/preview/activity.png` | 快速查看排版 |
-| `build/figures/PDF/activity.pdf` | 用嵌入字体的矢量稿核对刊宽和字形 |
-| `build/figures/SVG/activity.svg` | 在矢量编辑器里选中文字和线条 |
-| `build/figures/TIFF/activity.tif` | 600 dpi RGB，LZW 无损压缩 |
-| `build/checks/activity.gray.png` | 从导出 PDF 生成的灰度校样，供人工核对明暗、点形和参考线 |
-| `build/checks/activity.json` | 核对来源、字号、SVG 坐标、TIFF 像素和成品校验值 |
+| `build/figures/preview/changes.png` | 快速看排版 |
+| `build/figures/PDF/changes.pdf` | 按实际刊宽核对字形和矢量线条 |
+| `build/figures/SVG/changes.svg` | 在矢量编辑器中选中文字、渐变和数据标记 |
+| `build/figures/TIFF/changes.tif` | 600 dpi RGB，LZW 无损压缩 |
+| `build/checks/changes.gray.png` | 灰度校样，检查线型、符号和明暗 |
+| `build/checks/changes.json` | 来源、字号、坐标误差、印刷像素和文件校验值 |
 
-复现上面的双面板图和地区汇总点，可用同一解释器运行下面两条命令。
+运行下面的命令可生成山峦森林图、三套组图样例，并单独复查改数据后的图形。组图样例目录须为新路径。
 
 ~~~bash
+python scripts/plot_aggregates.py examples/ridges.json --output build/figures --work build/checks
+python scripts/linked_examples.py build/linked
+python -m unittest discover -s tests -p "test_redraw.py" -v
+~~~
+
+## 公共数据库论文常用图
+
+这张模拟图把活动量和力量训练频次放进同一张热图。右侧曲线取自左侧的两行，另带各点已给出的 95% 置信区间。导出前逐列核对两边的数值。
+
+![模拟的活动量和训练频次联合暴露热图，右侧为对应两行的曲线和区间。](docs/figures/activity.svg)
+
+[联合暴露参数](examples/activity.json) · [蓝橙渐变分组柱图](docs/figures/targets.svg) · [地区汇总散点](docs/figures/regions.svg) · [带风险人数的生存曲线](docs/figures/survival.svg) · [更多示例](docs/gallery.md)
+
+~~~bash
+python scripts/plot_aggregates.py examples/activity.json --output build/figures --work build/checks
 python scripts/plot_aggregates.py examples/targets.json --output build/figures --work build/checks
 python scripts/plot_aggregates.py examples/regions.json --output build/figures --work build/checks
 ~~~
 
-## 换成自己的结果
+年龄组等有顺序的分组柱图可设 `"bar_fill": "ordered"`，柱顶浅、柱底深，同组随年龄档逐级加深。地区等无序类别用默认的 `gradient`。[五种填色方式](docs/inputs.md#bar-fill)说明了什么时候适合改用平涂或纹理。
 
-1. 在[图谱](docs/gallery.md)找一个版式，复制对应的 JSON 到自己的项目。只有分箱计数时从[直方图](examples/distribution.json)开始，有分组比例时从[构成图](examples/composition.json)开始。
-2. 替换图名、来源、组别、单位和数值。填入实际的区间上下限。示例中 `status` 为 `illustration`，成图会注明演示用途。只有已经审核过的本研究汇总值才用 `approved_aggregate`。详见[来源与字段说明](docs/inputs.md)。
-3. 用新文件路径运行上面的命令。成品和检查记录放在同一磁盘的两个独立目录。检查图注、原表和最终刊宽后再交稿。
+## 换成自己的数据
 
-**先试一个小错误。** 在 `activity.json` 副本中把 B 面板第一条曲线的首个 `y` 值从 `1.58` 改成 `1.57`，保留 A 面板不变。运行后会看到 `curve estimates differ from matrix row`。这个检查由 `matrix_row` 启用，能发现两幅图之间的转录差异。两处同时填错仍需要回原表核查。
+1. 在[图谱](docs/gallery.md)选版式。复制对应的 JSON 或示例函数到项目工作区。保留原始汇总表。
+2. 替换来源、单位、参照组、数值和上下限。`illustration` 会在成图标出演示用途。只有已核对并获准使用的研究汇总才用 `approved_aggregate`。从图片估读的坐标用 `digitized`，同时交代误差和来源。详见[输入字段](docs/inputs.md)。
+3. 把成品和检查记录分开放在同一磁盘的两个目录。逐项核对最终刊宽下的图例、分母、小数位和区间。手动改过的同名文件会阻止覆盖，此时选择新路径。
 
-## 作为 Codex 技能使用
+### 作为 Codex 技能使用
 
-在已下载的仓库目录执行下面的命令。默认位置为 `~/.agents/skills/sports-sci-figures`。它只将技能文件复制到个人技能目录，若已有同名目录会停止。依赖仍使用上面安装的 Python 环境。Windows 可把命令开头的 `python` 换成 `.\.venv\Scripts\python.exe`。
+从仓库根目录运行以下命令。默认复制到 `~/.agents/skills/sports-sci-figures`。已有同名目录时会停止。安装程序只复制技能文件，Python 依赖使用前面准备好的环境。
 
 ~~~bash
 python scripts/install_skill.py
 ~~~
 
-新开会话后可以直接输入以下请求。
+新开会话后可以这样提问。
 
-> 用 `$sports-sci-figures` 读取这份汇总表。先核对单位、分母和参照组，再用蓝橙配色画英文多面板图。保留 JSON，导出 PDF、SVG 和 600 dpi TIFF。如果缺少区间上下限，先列出缺项。
-
-技能名为 **`$sports-sci-figures`**，注意 `sports` 和 `sci` 之间有连字符。只用命令行时可跳过安装技能这一步。
+> 用 `$sports-sci-figures` 读取这份汇总表。先核对单位、分母、参照组和区间，再用蓝橙配色画英文图。保留可复用输入，给我矢量 PDF、可编辑 SVG 和 600 dpi TIFF。没有分布曲线的行只画估计和区间。
 
 ## 核查与限制
 
-程序检查预设的输入约束、画布边界、部分文字冲突、SVG 的数据坐标和标签、PDF 字体和位图，以及写出后重新读取的 TIFF 像素。也可以[检查局部参考线](docs/inputs.md#局部验线)。数值来源、权重、研究设计、效应方向及期刊要求仍须人工核对。SVG 在其他设备上可能替换字体，请以 PDF 为准。
+JSON 命令会检查预设的输入约束、画布边界、部分文字冲突、SVG 坐标与标签、PDF 字体和位图，以及重新读取的 TIFF 像素。还可[检查局部参考线](docs/inputs.md#局部验线)。这些检查可以发现转录和排版问题。研究结论、统计模型、原表和期刊要求仍需作者核对。SVG 换设备可能替换字体，核对字形请使用 PDF。
 
 ~~~bash
 python -m unittest discover -s tests -v
 ~~~
 
-欢迎用最小模拟数据提交 [Issue](https://github.com/532025497/sports-sci-figures/issues)。请写明 Python 版本、命令和预期结果，勿附个体数据、未发表文稿或受限图件。
+欢迎用最小模拟输入提交 [Issue](https://github.com/532025497/sports-sci-figures/issues)，附上 Python 版本、命令和预期结果。请勿附个人信息、未公开稿件和受限图件。
 
 ## 来源和许可
 
-这个独立绘图模块从体育科研工作流中整理出来。50 张文献图复刻练习帮助我们发现了遮挡、缩印和跨面板数值不一致等问题。仓库提供可复用的检查方法和原创模拟示例，文献图片、原始数据及个人论文留在项目之外。
+本项目从体育科研工作流的绘图实践中整理而来。文献图复刻练习帮助我们识别图层遮挡、缩印和跨面板转录问题。这里只收录独立编写的代码、方法与模拟示例。
 
-分组柱、独立图例和印刷校样的设计参考了 [Chen Liu 的 figures4papers](https://github.com/ChenLiu-1996/figures4papers)。[对照说明](docs/design.md)记录了选择和取舍。制图思路也参考了 [FL-Bin 的 sportsci-workflow](https://github.com/FL-Bin/sportsci-workflow/tree/257484f22c927b26ac33e44699f4a5c973a3c33e/skills/sportsci-figures)。两者可独立使用，详见[来源与依赖](THIRD_PARTY_NOTICES.md)。本仓库采用 [MIT License](LICENSE)。
+分组柱、独立图例和印刷校样的设计参考了 [Chen Liu 的 figures4papers](https://github.com/ChenLiu-1996/figures4papers)。[设计对照](docs/design.md)记录取舍。制图思路也参考了 [FL-Bin 的 sportsci-workflow](https://github.com/FL-Bin/sportsci-workflow/tree/257484f22c927b26ac33e44699f4a5c973a3c33e/skills/sportsci-figures)。两者可独立使用，详见[来源与依赖](THIRD_PARTY_NOTICES.md)。本仓库采用 [MIT License](LICENSE)。

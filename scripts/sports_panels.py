@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 from bar_fills import BarKey, GradientBar, bar_colors, bar_mode
+from linked_panels import ridge_forest, signed_change
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import NullLocator
@@ -884,6 +885,8 @@ def aggregate_scatter(ax, p, roles, prefix):
 
 
 PLOTS = {
+    "ridge_forest": ridge_forest,
+    "signed_change": signed_change,
     "grouped_bar": grouped_bars,
     "scatter": aggregate_scatter,
     "curve": profiles,

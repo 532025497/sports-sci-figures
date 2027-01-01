@@ -7,8 +7,11 @@ No data access or changes to matplotlib global state on import. Run as a script 
 from __future__ import annotations
 
 import json
+import re
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from io import BytesIO
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -102,6 +105,13 @@ def ramp(n, mode="blue"):
             interp("#FBFCFD", ORANGE.line, i / m) for i in range(m + 1)
         ]
     return [interp(COLORS[mode].light, COLORS[mode].line, i / (n - 1)) for i in range(n)]
+
+
+def save_svg(fig, path):
+    """Write live text and reproducible SVG paths without date or trailing blanks."""
+    with BytesIO() as data:
+        fig.savefig(data, format="svg", metadata={"Creator": "sports-sci", "Date": None})
+        Path(path).write_bytes(re.sub(rb"[ \t]+\n", b"\n", data.getvalue()))
 
 
 @contextmanager

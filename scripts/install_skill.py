@@ -17,6 +17,7 @@ FILES = [
     "docs/English.md",
     "docs/gallery.md",
     "docs/inputs.md",
+    "docs/linked-panels.md",
     "docs/design.md",
 ]
 SCRIPTS = [
@@ -25,6 +26,9 @@ SCRIPTS = [
     "export_tiff",
     "ink_guard",
     "install_skill",
+    "linked_examples",
+    "linked_layers",
+    "linked_panels",
     "plot_aggregates",
     "series_checks",
     "sports_palette",
@@ -39,6 +43,8 @@ EXAMPLES = [
     "survival",
     "targets",
     "regions",
+    "changes",
+    "ridges",
 ]
 
 
@@ -47,7 +53,8 @@ def install(parent):
     files = FILES + ["scripts/" + s + ".py" for s in SCRIPTS]
     for s in EXAMPLES:
         files.extend(["examples/" + s + ".json", "docs/figures/" + s + ".svg"])
-    files.append("tests/test_figures.py")
+    files.extend("docs/figures/" + key + ".svg" for key in ("profiles", "waves", "linked"))
+    files.extend(["tests/test_figures.py", "tests/test_linked_layers.py", "tests/test_redraw.py"])
     for name in files:
         source = ROOT / name
         if (
